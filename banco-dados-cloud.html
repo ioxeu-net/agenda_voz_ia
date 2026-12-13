@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Banco de Dados — Cliente Cloud</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #0b1120;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --danger: #ef4444;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+      display: grid;
+      gap: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+    h1, h2 {
+      margin: 0 0 10px 0;
+      font-size: 1.2rem;
+    }
+    p.sub {
+      margin: 0 0 14px 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    input, select, textarea {
+      width: 100%;
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.95rem;
+    }
+    textarea {
+      min-height: 110px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    .btn-primary { background: var(--accent); color: #06202a; }
+    .btn-success { background: var(--accent-2); color: #052e16; }
+    .btn-secondary { background: #334155; color: var(--text); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .status {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+    pre {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      overflow: auto;
+      max-height: 300px;
+      margin: 0;
+      font-size: 0.85rem;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 0.9rem;
+    }
+    th, td {
+      border-bottom: 1px solid var(--border);
+      padding: 8px;
+      text-align: left;
+      word-break: break-word;
+    }
+    th { color: var(--muted); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>Banco de Dados — Integração com URL Cloud</h1>
+      <p class="sub">Configure a URL do seu serviço na nuvem (Cloud Run, Worker ou API) e opere registros usando o identificador do banco.</p>
+
+      <div class="grid-2">
+        <div>
+          <label for="cloudUrl">URL Base do Cloud (ex: https://seu-servico.run.app)</label>
+          <input id="cloudUrl" type="url" placeholder="https://..." />
+        </div>
+        <div>
+          <label for="dbId">ID do Banco / Referência</label>
+          <input id="dbId" type="text" value="6fe1a742-5b8d-4c9e-8594-be9a1617130a" />
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-top: 12px;">
+        <div>
+          <label for="endpointPath">Caminho da Rota (ex: /api/db ou /registros)</label>
+          <input id="endpointPath" type="text" value="/api/db" />
+        </div>
+        <div>
+          <label for="apiKey">Token / Chave opcional (enviado em x-api-key)</label>
+          <input id="apiKey" type="password" placeholder="Opcional" />
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn-primary" id="btnSaveConfig">Salvar Configuração</button>
+        <button class="btn-secondary" id="btnFetchCloud">Buscar na Cloud (GET)</button>
+        <button class="btn-secondary" id="btnPing">Testar Conexão</button>
+      </div>
+      <div class="status" id="configStatus">Pronto para configurar.</div>
+    </div>
+
+    <div class="card">
+      <h2>Novo / Atualizar Registro</h2>
+      <div class="grid-2">
+        <div>
+          <label for="recordKey">Chave / ID do Registro</label>
+          <input id="recordKey" type="text" placeholder="ex: cliente-01 ou agendamento-10" />
+        </div>
+        <div>
+          <label for="recordStatus">Status</label>
+          <select id="recordStatus">
+            <option value="Ativo">Ativo</option>
+            <option value="Pendente">Pendente</option>
+            <option value="Bloqueado">Bloqueado</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="margin-top: 12px;">
+        <label for="recordPayload">Dados (JSON ou texto livre)</label>
+        <textarea id="recordPayload">{"nome": "Cliente Teste", "valor_mensal": 57, "observacao": "Registro via HTML Cloud"}</textarea>
+      </div>
+
+      <div class="actions">
+        <button class="btn-success" id="btnSaveLocal">Salvar Localmente</button>
+        <button class="btn-primary" id="btnSendCloud">Enviar para Cloud (POST)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Registros Locais (Espelho / Teste Sem Custo)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Chave</th>
+            <th>Status</th>
+            <th>Dados</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody id="recordsBody"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>Resposta / Log</h2>
+      <pre id="logOutput">Aguardando ação...</pre>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_CONFIG_KEY = 'agenda_ia_cloud_db_config_v1';
+    const STORAGE_RECORDS_KEY = 'agenda_ia_cloud_db_records_v1';
+
+    const el = {
+      cloudUrl: document.getElementById('cloudUrl'),
+      dbId: document.getElementById('dbId'),
+      endpointPath: document.getElementById('endpointPath'),
+      apiKey: document.getElementById('apiKey'),
+      configStatus: document.getElementById('configStatus'),
+      recordKey: document.getElementById('recordKey'),
+      recordStatus: document.getElementById('recordStatus'),
+      recordPayload: document.getElementById('recordPayload'),
+      recordsBody: document.getElementById('recordsBody'),
+      logOutput: document.getElementById('logOutput')
+    };
+
+    function log(data) {
+      el.logOutput.textContent = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+    }
+
+    function getConfig() {
+      return {
+        cloudUrl: el.cloudUrl.value.trim().replace(/\/+$/, ''),
+        dbId: el.dbId.value.trim(),
+        endpointPath: ('/' + el.endpointPath.value.trim().replace(/^\/+/, '')),
+        apiKey: el.apiKey.value.trim()
+      };
+    }
+
+    function saveConfig() {
+      const cfg = getConfig();
+      localStorage.setItem(STORAGE_CONFIG_KEY, JSON.stringify(cfg));
+      el.configStatus.textContent = cfg.cloudUrl
+        ? `Configuração salva. URL ativa: ${cfg.cloudUrl}${cfg.endpointPath}`
+        : 'Configuração salva sem URL Cloud (modo local ativo).';
+    }
+
+    function loadConfig() {
+      const raw = localStorage.getItem(STORAGE_CONFIG_KEY);
+      if (!raw) return;
+      try {
+        const cfg = JSON.parse(raw);
+        if (cfg.cloudUrl) el.cloudUrl.value = cfg.cloudUrl;
+        if (cfg.dbId) el.dbId.value = cfg.dbId;
+        if (cfg.endpointPath) el.endpointPath.value = cfg.endpointPath;
+        if (cfg.apiKey) el.apiKey.value = cfg.apiKey;
+        saveConfig();
+      } catch (_) {}
+    }
+
+    function getRecords() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_RECORDS_KEY) || '[]');
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function setRecords(list) {
+      localStorage.setItem(STORAGE_RECORDS_KEY, JSON.stringify(list));
+      renderRecords();
+    }
+
+    function renderRecords() {
+      const list = getRecords();
+      el.recordsBody.innerHTML = '';
+      if (!list.length) {
+        el.recordsBody.innerHTML = '<tr><td colspan="4" style="color:#94a3b8;">Nenhum registro local salvo ainda.</td></tr>';
+        return;
+      }
+      list.forEach((item, idx) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${escapeHtml(item.key)}</td>
+          <td>${escapeHtml(item.status)}</td>
+          <td><code>${escapeHtml(item.payload)}</code></td>
+          <td>
+            <button class="btn-secondary" onclick="loadToForm(${idx})">Carregar</button>
+            <button class="btn-danger" onclick="deleteRecord(${idx})">Excluir</button>
+          </td>
+        `;
+        el.recordsBody.appendChild(tr);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&')
+        .replace(/</g, '<')
+        .replace(/>/g, '>')
+        .replace(/"/g, '"');
+    }
+
+    window.loadToForm = function(idx) {
+      const item = getRecords()[idx];
+      if (!item) return;
+      el.recordKey.value = item.key;
+      el.recordStatus.value = item.status;
+      el.recordPayload.value = item.payload;
+    };
+
+    window.deleteRecord = function(idx) {
+      const list = getRecords();
+      list.splice(idx, 1);
+      setRecords(list);
+    };
+
+    function saveLocalRecord() {
+      const key = el.recordKey.value.trim() || `reg-${Date.now()}`;
+      const status = el.recordStatus.value;
+      const payload = el.recordPayload.value.trim();
+      const list = getRecords();
+      const existingIndex = list.findIndex(r => r.key === key);
+      const entry = { key, status, payload, dbId: el.dbId.value.trim(), updatedAt: new Date().toISOString() };
+
+      if (existingIndex >= 0) {
+        list[existingIndex] = entry;
+      } else {
+        list.unshift(entry);
+      }
+      setRecords(list);
+      log({ savedLocally: entry });
+    }
+
+    function buildHeaders(cfg) {
+      const headers = {
+        'Content-Type': 'application/json',
+        'x-db-id': cfg.dbId
+      };
+      if (cfg.apiKey) headers['x-api-key'] = cfg.apiKey;
+      return headers;
+    }
+
+    async function fetchFromCloud() {
+      const cfg = getConfig();
+      if (!cfg.cloudUrl) {
+        log('Informe a URL Base do Cloud antes de consultar.');
+        return;
+      }
+      const url = `${cfg.cloudUrl}${cfg.endpointPath}?dbId=${encodeURIComponent(cfg.dbId)}`;
+      log(`Consultando ${url}...`);
+      try {
+        const res = await fetch(url, { method: 'GET', headers: buildHeaders(cfg) });
+        const text = await res.text();
+        let parsed = text;
+        try { parsed = JSON.parse(text); } catch (_) {}
+        log({ status: res.status, ok: res.ok, data: parsed });
+      } catch (err) {
+        log({ error: err.message, hint: 'Verifique se a URL Cloud está ativa e permite CORS.' });
+      }
+    }
+
+    async function sendToCloud() {
+      const cfg = getConfig();
+      if (!cfg.cloudUrl) {
+        log('Informe a URL Base do Cloud antes de enviar.');
+        return;
+      }
+      const url = `${cfg.cloudUrl}${cfg.endpointPath}`;
+      let parsedPayload = el.recordPayload.value.trim();
+      try { parsedPayload = JSON.parse(parsedPayload); } catch (_) {}
+
+      const body = {
+        dbId: cfg.dbId,
+        key: el.recordKey.value.trim() || `reg-${Date.now()}`,
+        status: el.recordStatus.value,
+        data: parsedPayload
+      };
+
+      log(`Enviando POST para ${url}...`);
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: buildHeaders(cfg),
+          body: JSON.stringify(body)
+        });
+        const text = await res.text();
+        let parsed = text;
+        try { parsed = JSON.parse(text); } catch (_) {}
+        log({ status: res.status, ok: res.ok, response: parsed });
+      } catch (err) {
+        log({ error: err.message, hint: 'Verifique se a URL Cloud está ativa, acessível e com CORS liberado.' });
+      }
+    }
+
+    async function pingCloud() {
+      const cfg = getConfig();
+      if (!cfg.cloudUrl) {
+        log('Informe a URL Base do Cloud para testar a conexão.');
+        return;
+      }
+      log(`Testando ${cfg.cloudUrl}...`);
+      try {
+        const res = await fetch(cfg.cloudUrl, { method: 'GET' });
+        log({ url: cfg.cloudUrl, status: res.status, ok: res.ok });
+      } catch (err) {
+        log({ url: cfg.cloudUrl, error: err.message });
+      }
+    }
+
+    document.getElementById('btnSaveConfig').addEventListener('click', saveConfig);
+    document.getElementById('btnFetchCloud').addEventListener('click', fetchFromCloud);
+    document.getElementById('btnPing').addEventListener('click', pingCloud);
+    document.getElementById('btnSaveLocal').addEventListener('click', saveLocalRecord);
+    document.getElementById('btnSendCloud').addEventListener('click', sendToCloud);
+
+    loadConfig();
+    renderRecords();
+  </script>
+</body>
+</html>
