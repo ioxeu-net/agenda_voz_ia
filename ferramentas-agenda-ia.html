@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agenda IA — Telemetria de Uso & Liberação de Acesso</title>
+  <style>
+    :root {
+      --bg: #111317;
+      --surface: #181c22;
+      --surface-2: #20252e;
+      --border: #2c3340;
+      --text: #eef1f6;
+      --muted: #9aa4b5;
+      --accent: #4f8cff;
+      --accent-hover: #3b76e8;
+      --ok: #27b97a;
+      --warn: #e5a93c;
+      --bad: #e55353;
+      --radius: 12px;
+      --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding: 20px;
+    }
+
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h1 {
+      font-size: 1.25rem;
+      margin: 0;
+    }
+
+    .sub {
+      color: var(--muted);
+      font-size: 0.88rem;
+      margin-top: 2px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 9px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .panel {
+      display: none;
+    }
+
+    .panel.active {
+      display: block;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+
+    .kpi-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .kpi-val {
+      font-size: 1.45rem;
+      font-weight: 700;
+      margin-top: 4px;
+      font-family: var(--mono);
+    }
+
+    .kpi-note {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    h2 {
+      font-size: 1rem;
+      margin: 0 0 12px 0;
+    }
+
+    label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    input, select, button {
+      font-family: inherit;
+      font-size: 0.9rem;
+    }
+
+    input, select {
+      width: 100%;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      align-items: end;
+    }
+
+    .btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn:hover { background: var(--accent-hover); }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-ghost:hover { background: var(--surface-2); }
+
+    .btn-sm {
+      padding: 5px 9px;
+      font-size: 0.78rem;
+      border-radius: 6px;
+    }
+
+    .btn-danger {
+      background: transparent;
+      color: var(--bad);
+      border: 1px solid rgba(229, 83, 83, 0.35);
+    }
+
+    .btn-danger:hover {
+      background: rgba(229, 83, 83, 0.12);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+      margin-top: 10px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 9px 8px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .mono { font-family: var(--mono); }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .ok { background: rgba(39, 185, 122, 0.15); color: var(--ok); }
+    .warn { background: rgba(229, 169, 60, 0.15); color: var(--warn); }
+    .bad { background: rgba(229, 83, 83, 0.15); color: var(--bad); }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      background: var(--surface-2);
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 50;
+    }
+
+    .toast.show { opacity: 1; }
+
+    .table-scroll { overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Agenda IA Mãos-Livres — Controle de Uso & Liberação</h1>
+        <div class="sub">Plano base: R$ 57,00/mês • Dados salvos localmente no navegador (com exportação JSON/CSV)</div>
+      </div>
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="uso">1. Uso de Voz, IA & Margem</button>
+        <button class="tab-btn" data-tab="acesso">2. Liberação & Senha por Aquisição</button>
+      </div>
+    </header>
+
+    <!-- ABA 1: MONITOR DE USO E MARGEM -->
+    <section id="tab-uso" class="panel active">
+      <div class="grid-3">
+        <div class="card">
+          <div class="kpi-label">Custo Variável Médio / Cliente</div>
+          <div class="kpi-val mono" id="kpiCustoMedio">R$ 0,00</div>
+          <div class="kpi-note" id="kpiTotalClientes">0 clientes monitorados</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Margem Média sobre R$ 57,00</div>
+          <div class="kpi-val mono" id="kpiMargemMedia">R$ 57,00 (100%)</div>
+          <div class="kpi-note">Preço de referência: R$ 57,00/mês</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Total de Áudio & Requisições</div>
+          <div class="kpi-val mono" id="kpiVolumeTotal">0s • 0 reqs</div>
+          <div class="kpi-note">Acumulado registrado na base</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>Parâmetros de Custo Estimado (Ajustáveis)</h2>
+          <div class="form-grid">
+            <div>
+              <label for="precoPlano">Mensalidade (R$)</label>
+              <input type="number" id="precoPlano" step="0.01" value="57.00" />
+            </div>
+            <div>
+              <label for="custoPorReq">Custo por Requisição IA (R$)</label>
+              <input type="number" id="custoPorReq" step="0.0001" value="0.0015" />
+            </div>
+            <div>
+              <label for="custoPorSegAudio">Custo por Seg. de Áudio (R$)</label>
+              <input type="number" id="custoPorSegAudio" step="0.0001" value="0.0004" />
+            </div>
+          </div>
+          <div class="actions">
+            <button class="btn btn-sm" id="btnSalvarPremissas">Atualizar Premissas</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Registrar Evento de Voz / IA</h2>
+          <form id="formUso">
+            <div class="form-grid">
+              <div>
+                <label for="usoCliente">Cliente / Estabelecimento</label>
+                <input type="text" id="usoCliente" placeholder="Ex: Clínica Odonto Silva" required />
+              </div>
+              <div>
+                <label for="usoTipo">Tipo de Ação</label>
+                <select id="usoTipo">
+                  <option value="voz_agendamento">Voz — Agendamento</option>
+                  <option value="voz_fiado">Voz — Cobrança / Pendência</option>
+                  <option value="voz_reencaixe">Voz — Reencaixe / Emergência</option>
+                  <option value="ia_intencao">IA — Intenção / Consulta</option>
+                  <option value="telegram_worker">Worker — Notificação Telegram</option>
+                </select>
+              </div>
+              <div>
+                <label for="usoSegundos">Áudio (segundos)</label>
+                <input type="number" id="usoSegundos" min="0" value="12" required />
+              </div>
+              <div>
+                <label for="usoReqs">Requisições IA</label>
+                <input type="number" id="usoReqs" min="1" value="1" required />
+              </div>
+            </div>
+            <div class="actions">
+              <button type="submit" class="btn">Registrar Uso</button>
+              <button type="button" class="btn btn-ghost" id="btnExemploUso">Carregar Exemplo de Teste</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Resumo por Cliente (Viabilidade vs. R$ 57,00)</h2>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Cliente</th>
+                <th>Requisições</th>
+                <th>Áudio Total</th>
+                <th>Custo Est.</th>
+                <th>Margem (R$)</th>
+                <th>Saúde</th>
+              </tr>
+            </thead>
+            <tbody id="tabelaResumoClientes"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top: 16px;">
+        <h2>Log Recente de Eventos</h2>
+        <div class="actions">
+          <button type="button" class="btn btn-ghost btn-sm" id="btnExportarUso">Exportar CSV de Uso</button>
+          <button type="button" class="btn btn-danger btn-sm" id="btnLimparUso">Limpar Logs de Uso</button>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Data/Hora</th>
+                <th>Cliente</th>
+                <th>Tipo</th>
+                <th>Áudio</th>
+                <th>Reqs</th>
+                <th>Custo Est.</th>
+              </tr>
+            </thead>
+            <tbody id="tabelaLogsUso"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 2: LIBERAÇÃO DE USO E CRIAÇÃO DE SENHA -->
+    <section id="tab-acesso" class="panel">
+      <div class="card" style="margin-bottom: 16px;">
+        <h2>Gerar Liberação & Senha Baseada nos Dados e Aquisição</h2>
+        <form id="formLicenca">
+          <div class="form-grid">
+            <div>
+              <label for="licNome">Nome do Cliente</label>
+              <input type="text" id="licNome" placeholder="Ex: Oficina do João" required />
+            </div>
+            <div>
+              <label for="licContato">Telefone / WhatsApp / ID</label>
+              <input type="text" id="licContato" placeholder="Ex: 17999998888" required />
+            </div>
+            <div>
+              <label for="licDataAquisicao">Data e Hora da Aquisição</label>
+              <input type="datetime-local" id="licDataAquisicao" required />
+            </div>
+            <div>
+              <label for="licDiasValidade">Validade (dias)</label>
+              <input type="number" id="licDiasValidade" min="1" value="30" required />
+            </div>
+            <div>
+              <label for="licStatus">Status de Liberação</label>
+              <select id="licStatus">
+                <option value="Ativo">Ativo (Liberado)</option>
+                <option value="Pendente">Pendente</option>
+                <option value="Bloqueado">Bloqueado</option>
+              </select>
+            </div>
+            <div>
+              <label for="licSalt">Segredo Mestre (Salt)</label>
+              <input type="text" id="licSalt" value="AGENDA_VOZ_IA_2026_SECRET" required />
+            </div>
+          </div>
+          <div class="actions">
+            <button type="submit" class="btn">Gerar Senha & Salvar Liberação</button>
+            <button type="button" class="btn btn-ghost" id="btnPreencherAgora">Usar Data/Hora Atual</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Clientes Cadastrados & Chaves de Liberação</h2>
+        <div class="actions">
+          <button type="button" class="btn btn-ghost btn-sm" id="btnExportarLicencas">Exportar JSON de Licenças</button>
+          <button type="button" class="btn btn-danger btn-sm" id="btnLimparLicencas">Limpar Licenças</button>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Cliente / Contato</th>
+                <th>Aquisição</th>
+                <th>Expira em</th>
+                <th>Senha Gerada</th>
+                <th>Status</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody id="tabelaLicencas"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEYS = {
+      USO: 'agenda_voz_ia_logs_uso_v1',
+      PREMISSAS: 'agenda_voz_ia_premissas_v1',
+      LICENCAS: 'agenda_voz_ia_licencas_v1'
+    };
+
+    const toastEl = document.getElementById('toast');
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      setTimeout(() => toastEl.classList.remove('show'), 2400);
+    }
+
+    function formatBRL(val) {
+      return Number(val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function formatDateBR(isoOrLocal) {
+      const d = new Date(isoOrLocal);
+      if (Number.isNaN(d.getTime())) return isoOrLocal;
+      return d.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+    }
+
+    function toDatetimeLocalValue(date = new Date()) {
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+    }
+
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach((p) => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
+      });
+    });
+
+    // Premissas e Uso
+    function getPremissas() {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.PREMISSAS) || 'null');
+      return saved || { precoPlano: 57.0, custoPorReq: 0.0015, custoPorSegAudio: 0.0004 };
+    }
+
+    function loadPremissasInputs() {
+      const p = getPremissas();
+      document.getElementById('precoPlano').value = p.precoPlano;
+      document.getElementById('custoPorReq').value = p.custoPorReq;
+      document.getElementById('custoPorSegAudio').value = p.custoPorSegAudio;
+    }
+
+    document.getElementById('btnSalvarPremissas').addEventListener('click', () => {
+      const p = {
+        precoPlano: parseFloat(document.getElementById('precoPlano').value) || 57.0,
+        custoPorReq: parseFloat(document.getElementById('custoPorReq').value) || 0,
+        custoPorSegAudio: parseFloat(document.getElementById('custoPorSegAudio').value) || 0
+      };
+      localStorage.setItem(STORAGE_KEYS.PREMISSAS, JSON.stringify(p));
+      renderUso();
+      showToast('Premissas atualizadas!');
+    });
+
+    function getLogsUso() {
+      return JSON.parse(localStorage.getItem(STORAGE_KEYS.USO) || '[]');
+    }
+
+    function saveLogsUso(logs) {
+      localStorage.setItem(STORAGE_KEYS.USO, JSON.stringify(logs));
+    }
+
+    function calcCustoEvento(ev, p) {
+      return (Number(ev.reqs) || 0) * p.custoPorReq + (Number(ev.segundos) || 0) * p.custoPorSegAudio;
+    }
+
+    document.getElementById('formUso').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const logs = getLogsUso();
+      logs.unshift({
+        id: crypto.randomUUID(),
+        timestamp: new Date().toISOString(),
+        cliente: document.getElementById('usoCliente').value.trim(),
+        tipo: document.getElementById('usoTipo').value,
+        segundos: parseInt(document.getElementById('usoSegundos').value, 10) || 0,
+        reqs: parseInt(document.getElementById('usoReqs').value, 10) || 1
+      });
+      saveLogsUso(logs);
+      renderUso();
+      showToast('Evento registrado!');
+    });
+
+    document.getElementById('btnExemploUso').addEventListener('click', () => {
+      const agora = Date.now();
+      const exemplos = [
+        { id: crypto.randomUUID(), timestamp: new Date(agora - 3600000).toISOString(), cliente: 'Odonto Dr. Marcos', tipo: 'voz_agendamento', segundos: 18, reqs: 2 },
+        { id: crypto.randomUUID(), timestamp: new Date(agora - 2400000).toISOString(), cliente: 'Odonto Dr. Marcos', tipo: 'voz_fiado', segundos: 14, reqs: 2 },
+        { id: crypto.randomUUID(), timestamp: new Date(agora - 1800000).toISOString(), cliente: 'Auto Center Paulista', tipo: 'voz_reencaixe', segundos: 25, reqs: 3 },
+        { id: crypto.randomUUID(), timestamp: new Date(agora - 900000).toISOString(), cliente: 'Auto Center Paulista', tipo: 'telegram_worker', segundos: 0, reqs: 1 }
+      ];
+      saveLogsUso([...exemplos, ...getLogsUso()]);
+      renderUso();
+      showToast('Dados de exemplo adicionados!');
+    });
+
+    document.getElementById('btnLimparUso').addEventListener('click', () => {
+      if (!confirm('Apagar todos os logs de uso?')) return;
+      saveLogsUso([]);
+      renderUso();
+      showToast('Logs de uso limpos.');
+    });
+
+    document.getElementById('btnExportarUso').addEventListener('click', () => {
+      const logs = getLogsUso();
+      const p = getPremissas();
+      const linhas = ['data_hora,cliente,tipo,segundos_audio,requisicoes,custo_estimado_brl'];
+      logs.forEach((l) => {
+        const custo = calcCustoEvento(l, p).toFixed(4);
+        linhas.push(`"${l.timestamp}","${l.cliente.replaceAll('"', '""')}","${l.tipo}",${l.segundos},${l.reqs},${custo}`);
+      });
+      const blob = new Blob([linhas.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'uso-agenda-ia.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('CSV exportado!');
+    });
+
+    function renderUso() {
+      const p = getPremissas();
+      const logs = getLogsUso();
+
+      const porCliente = new Map();
+      let totalSegs = 0;
+      let totalReqs = 0;
+      let custoGeral = 0;
+
+      logs.forEach((l) => {
+        const segs = Number(l.segundos) || 0;
+        const reqs = Number(l.reqs) || 0;
+        const custo = calcCustoEvento(l, p);
+        totalSegs += segs;
+        totalReqs += reqs;
+        custoGeral += custo;
+
+        if (!porCliente.has(l.cliente)) {
+          porCliente.set(l.cliente, { cliente: l.cliente, reqs: 0, segs: 0, custo: 0 });
+        }
+        const item = porCliente.get(l.cliente);
+        item.reqs += reqs;
+        item.segs += segs;
+        item.custo += custo;
+      });
+
+      const clientesArr = Array.from(porCliente.values());
+      const numClientes = clientesArr.length;
+      const custoMedio = numClientes > 0 ? custoGeral / numClientes : 0;
+      const margemMedia = p.precoPlano - custoMedio;
+      const margemPct = p.precoPlano > 0 ? ((margemMedia / p.precoPlano) * 100).toFixed(1) : '0.0';
+
+      document.getElementById('kpiCustoMedio').textContent = formatBRL(custoMedio);
+      document.getElementById('kpiTotalClientes').textContent = `${numClientes} ${numClientes === 1 ? 'cliente monitorado' : 'clientes monitorados'}`;
+      document.getElementById('kpiMargemMedia').textContent = `${formatBRL(margemMedia)} (${margemPct}%)`;
+      document.getElementById('kpiVolumeTotal').textContent = `${totalSegs}s • ${totalReqs} reqs`;
+
+      const tbodyResumo = document.getElementById('tabelaResumoClientes');
+      if (clientesArr.length === 0) {
+        tbodyResumo.innerHTML = '<tr><td colspan="6" style="color: var(--muted);">Nenhum evento registrado ainda.</td></tr>';
+      } else {
+        tbodyResumo.innerHTML = clientesArr.map((c) => {
+          const margem = p.precoPlano - c.custo;
+          const ratio = p.precoPlano > 0 ? c.custo / p.precoPlano : 0;
+          let badge = '<span class="badge ok">Margem Alta</span>';
+          if (ratio > 0.5) badge = '<span class="badge bad">Atenção Custo</span>';
+          else if (ratio > 0.2) badge = '<span class="badge warn">Moderado</span>';
+
+          return `
+            <tr>
+              <td><strong>${escapeHtml(c.cliente)}</strong></td>
+              <td class="mono">${c.reqs}</td>
+              <td class="mono">${c.segs}s</td>
+              <td class="mono">${formatBRL(c.custo)}</td>
+              <td class="mono">${formatBRL(margem)}</td>
+              <td>${badge}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      const tbodyLogs = document.getElementById('tabelaLogsUso');
+      if (logs.length === 0) {
+        tbodyLogs.innerHTML = '<tr><td colspan="6" style="color: var(--muted);">Sem registros recentes.</td></tr>';
+      } else {
+        tbodyLogs.innerHTML = logs.slice(0, 30).map((l) => `
+          <tr>
+            <td class="mono">${formatDateBR(l.timestamp)}</td>
+            <td>${escapeHtml(l.cliente)}</td>
+            <td>${escapeHtml(l.tipo)}</td>
+            <td class="mono">${l.segundos}s</td>
+            <td class="mono">${l.reqs}</td>
+            <td class="mono">${formatBRL(calcCustoEvento(l, p))}</td>
+          </tr>
+        `).join('');
+      }
+    }
+
+    // Liberação e Senha por Aquisição
+    async function gerarSenhaDeterministica({ nome, contato, aquisicao, salt }) {
+      const payload = `${nome.trim().toLowerCase()}|${contato.trim().toLowerCase()}|${aquisicao.trim()}|${salt.trim()}`;
+      const encoder = new TextEncoder();
+      const hashBuffer = await crypto.subtle.digest('SHA-256', encoder.encode(payload));
+      const hashArray = Array.from(new Uint8Array(hashBuffer));
+      const hex = hashArray.map((b) => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+      // Formato legível e fácil de digitar/copiar: AGD-XXXX-XXXX-99
+      const digitos = hashArray.slice(0, 2).reduce((acc, b) => acc + b, 0) % 90 + 10;
+      return `AGD-${hex.slice(0, 4)}-${hex.slice(4, 8)}-${digitos}`;
+    }
+
+    function getLicencas() {
+      return JSON.parse(localStorage.getItem(STORAGE_KEYS.LICENCAS) || '[]');
+    }
+
+    function saveLicencas(lista) {
+      localStorage.setItem(STORAGE_KEYS.LICENCAS, JSON.stringify(lista));
+    }
+
+    document.getElementById('btnPreencherAgora').addEventListener('click', () => {
+      document.getElementById('licDataAquisicao').value = toDatetimeLocalValue();
+      showToast('Data e hora atuais preenchidas.');
+    });
+
+    document.getElementById('formLicenca').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const nome = document.getElementById('licNome').value.trim();
+      const contato = document.getElementById('licContato').value.trim();
+      const aquisicao = document.getElementById('licDataAquisicao').value;
+      const dias = parseInt(document.getElementById('licDiasValidade').value, 10) || 30;
+      const status = document.getElementById('licStatus').value;
+      const salt = document.getElementById('licSalt').value;
+
+      const senha = await gerarSenhaDeterministica({ nome, contato, aquisicao, salt });
+      const dataAquisicaoObj = new Date(aquisicao);
+      const dataExpiracaoObj = new Date(dataAquisicaoObj.getTime() + dias * 24 * 60 * 60 * 1000);
+
+      const lista = getLicencas();
+      lista.unshift({
+        id: crypto.randomUUID(),
+        nome,
+        contato,
+        aquisicao,
+        expiraEm: dataExpiracaoObj.toISOString(),
+        dias,
+        status,
+        senha
+      });
+      saveLicencas(lista);
+      renderLicencas();
+      showToast(`Senha gerada: ${senha}`);
+    });
+
+    function alternarStatusLicenca(id) {
+      const ordem = ['Ativo', 'Pendente', 'Bloqueado'];
+      const lista = getLicencas().map((item) => {
+        if (item.id !== id) return item;
+        const prox = ordem[(ordem.indexOf(item.status) + 1) % ordem.length];
+        return { ...item, status: prox };
+      });
+      saveLicencas(lista);
+      renderLicencas();
+      showToast('Status de liberação atualizado.');
+    }
+
+    function removerLicenca(id) {
+      const lista = getLicencas().filter((item) => item.id !== id);
+      saveLicencas(lista);
+      renderLicencas();
+      showToast('Registro removido.');
+    }
+
+    function copiarTexto(txt) {
+      navigator.clipboard.writeText(txt).then(() => showToast('Copiado para a área de transferência!'));
+    }
+
+    document.getElementById('btnExportarLicencas').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(getLicencas(), null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'liberacoes-agenda-ia.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('JSON exportado!');
+    });
+
+    document.getElementById('btnLimparLicencas').addEventListener('click', () => {
+      if (!confirm('Apagar todas as liberações salvas?')) return;
+      saveLicencas([]);
+      renderLicencas();
+      showToast('Liberações apagadas.');
+    });
+
+    function renderLicencas() {
+      const lista = getLicencas();
+      const tbody = document.getElementById('tabelaLicencas');
+      if (lista.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="color: var(--muted);">Nenhuma licença gerada ainda.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = lista.map((item) => {
+        const expirada = new Date(item.expiraEm).getTime() < Date.now();
+        let statusBadge = '<span class="badge ok">Ativo</span>';
+        if (item.status === 'Bloqueado') statusBadge = '<span class="badge bad">Bloqueado</span>';
+        else if (item.status === 'Pendente') statusBadge = '<span class="badge warn">Pendente</span>';
+        else if (expirada) statusBadge = '<span class="badge warn">Expirado</span>';
+
+        return `
+          <tr>
+            <td>
+              <strong>${escapeHtml(item.nome)}</strong><br />
+              <span style="color: var(--muted); font-size: 0.8rem;">${escapeHtml(item.contato)}</span>
+            </td>
+            <td class="mono">${formatDateBR(item.aquisicao)}</td>
+            <td class="mono">${formatDateBR(item.expiraEm)}</td>
+            <td>
+              <span class="mono" style="font-weight: 700;">${escapeHtml(item.senha)}</span>
+              <button class="btn btn-ghost btn-sm" onclick="copiarTexto('${escapeAttr(item.senha)}')">Copiar</button>
+            </td>
+            <td>${statusBadge}</td>
+            <td>
+              <button class="btn btn-ghost btn-sm" onclick="alternarStatusLicenca('${item.id}')">Trocar Status</button>
+              <button class="btn btn-danger btn-sm" onclick="removerLicenca('${item.id}')">Excluir</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function escapeAttr(str) {
+      return String(str || '').replace(/'/g, "\\'");
+    }
+
+    // Inicialização
+    document.getElementById('licDataAquisicao').value = toDatetimeLocalValue();
+    loadPremissasInputs();
+    renderUso();
+    renderLicencas();
+  </script>
+</body>
+</html>
