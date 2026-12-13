@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agenda IA Mãos-Livres</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+
+  <div class="max-w-4xl mx-auto p-4 md:p-6 space-y-6">
+    <!-- Cabeçalho -->
+    <header class="flex flex-wrap items-center justify-between gap-4 bg-slate-900 border border-slate-800 p-5 rounded-2xl">
+      <div>
+        <h1 class="text-xl md:text-2xl font-bold text-white">🎙️ Secretária IA Mãos-Livres</h1>
+        <p class="text-xs md:text-sm text-slate-400">Agenda por voz • Controle de fiados • Modo Família VIP</p>
+      </div>
+      <div class="flex items-center gap-3">
+        <div class="bg-amber-500/10 border border-amber-500/30 px-4 py-2 rounded-xl text-right">
+          <span class="text-[11px] uppercase tracking-wider text-amber-400 block">Total Fiado</span>
+          <span id="totalFiado" class="text-lg font-bold text-amber-300">R$ 0,00</span>
+        </div>
+        <button onclick="abrirModalConfig()" class="bg-slate-800 hover:bg-slate-700 px-3 py-3 rounded-xl text-sm font-medium border border-slate-700">
+          ⚙️ Config & VIP
+        </button>
+      </div>
+    </header>
+
+    <!-- Painel de Voz Mãos-Livres -->
+    <section class="bg-gradient-to-r from-indigo-600 to-violet-700 p-6 rounded-2xl shadow-lg space-y-4">
+      <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+        <div class="space-y-1">
+          <span class="text-xs uppercase font-bold tracking-wider bg-white/20 px-2.5 py-0.5 rounded-full">Copiloto de Voz Ativo</span>
+          <h2 class="text-lg font-bold">Fale seu comando ou diga "Pode" para confirmar</h2>
+          <p class="text-xs text-indigo-100">Ex: "Anota retorno da Ana sexta às 15h, 180 reais fiado" ou "Tive um imprevisto, adia todos pra amanhã"</p>
+        </div>
+
+        <button id="btnGravar" onclick="alternarGravacao()" class="w-full md:w-auto bg-white text-indigo-700 hover:bg-indigo-50 font-bold px-6 py-4 rounded-xl shadow-md transition flex items-center justify-center gap-2 shrink-0">
+          🎤 Falar Comando
+        </button>
+      </div>
+
+      <!-- Barra de Comando Rápido por Texto (para testar no PC sem mic) -->
+      <div class="flex gap-2">
+        <input id="inputTextoComando" type="text" placeholder="Ou digite aqui (ex: 'Pode' ou 'Marca João amanhã 10h limpeza 180 fiado')..." class="flex-1 bg-indigo-950/60 border border-indigo-400/30 rounded-xl px-4 py-2.5 text-sm text-white placeholder-indigo-200/60 focus:outline-none" />
+        <button onclick="enviarComandoTexto()" class="bg-indigo-950 hover:bg-indigo-900 px-4 py-2.5 rounded-xl text-sm font-semibold">Enviar</button>
+      </div>
+
+      <div id="boxRespostaIA" class="hidden bg-black/30 border border-white/15 p-3.5 rounded-xl text-sm text-white"></div>
+    </section>
+
+    <!-- Alerta Modo Família / VIP -->
+    <section id="bannerVip" class="hidden bg-rose-950/80 border border-rose-500 p-4 rounded-2xl flex items-center justify-between gap-4">
+      <div>
+        <span class="text-xs font-bold uppercase text-rose-400">🚨 Chamada / Mensagem Família VIP (Passagem Livre)</span>
+        <p id="textoAlertaVip" class="text-sm font-medium text-white mt-0.5"></p>
+      </div>
+      <button onclick="document.getElementById('bannerVip').classList.add('hidden')" class="text-xs bg-rose-800 px-3 py-1.5 rounded-lg">OK</button>
+    </section>
+
+    <!-- Lista da Agenda & Fiados -->
+    <section class="space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="font-semibold text-slate-300">📅 Agenda & Pendências</h3>
+        <button onclick="simularMensagemVip()" class="text-xs text-slate-400 hover:text-white underline">Simular msg da Esposa (VIP)</button>
+      </div>
+      <div id="listaCompromissos" class="space-y-3"></div>
+    </section>
+  </div>
+
+  <!-- Modal Configurações (Telegram Worker + Lista VIP Família) -->
+  <div id="modalConfig" class="hidden fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-6 space-y-5">
+      <div class="flex justify-between items-center">
+        <h3 class="text-lg font-bold">⚙️ Configurações & Modo Família</h3>
+        <button onclick="fecharModalConfig()" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+
+      <div class="space-y-3">
+        <h4 class="text-xs font-bold uppercase text-indigo-400">1. Worker Silencioso (Telegram Bastidores)</h4>
+        <input id="cfgBotToken" type="text" placeholder="Token do Bot (@BotFather)" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm" />
+        <input id="cfgChatId" type="text" placeholder="Seu Chat ID no Telegram" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm" />
+      </div>
+
+      <div class="space-y-3">
+        <h4 class="text-xs font-bold uppercase text-rose-400">2. Modo Família / VIP (Ignora IA e lê no Viva-Voz)</h4>
+        <div id="listaVipConfig" class="space-y-2 text-sm"></div>
+        <div class="flex gap-2">
+          <input id="novoVipNome" type="text" placeholder="Nome (ex: Esposa)" class="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm" />
+          <input id="novoVipTel" type="text" placeholder="5517999999999" class="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm" />
+          <button onclick="adicionarVip()" class="bg-rose-600 hover:bg-rose-700 px-3 py-2 rounded-xl text-sm font-bold">+</button>
+        </div>
+      </div>
+
+      <button onclick="salvarConfig()" class="w-full bg-indigo-600 hover:bg-indigo-700 py-3 rounded-xl font-bold text-sm">Salvar Configurações</button>
+    </div>
+  </div>
+
+  <script>
+    let estadoAtual = null;
+    let gravando = false;
+    let mediaRecorder = null;
+    let chunks = [];
+
+    // Leitura em voz alta gratuita via navegador (Viva-Voz Mãos-Livres)
+    function falarEmVozAlta(texto) {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(texto);
+      utter.lang = 'pt-BR';
+      utter.rate = 1.08;
+      window.speechSynthesis.speak(utter);
+    }
+
+    async function carregarEstado() {
+      const res = await fetch('/api/estado');
+      estadoAtual = await res.json();
+      renderizarTela();
+    }
+
+    function renderizarTela() {
+      if (!estadoAtual) return;
+      const lista = document.getElementById('listaCompromissos');
+      lista.innerHTML = '';
+
+      let somaFiado = 0;
+
+      estadoAtual.compromissos.forEach((c) => {
+        if (c.fiado) somaFiado += c.valor;
+
+        const card = document.createElement('div');
+        card.className = 'bg-slate-900 border border-slate-800 p-4 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4';
+        card.innerHTML = `
+          <div class="space-y-1">
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-white text-base">${c.cliente}</span>
+              <span class="text-[11px] px-2 py-0.5 rounded-full font-bold ${c.fiado ? 'bg-red-500/20 text-red-400 border border-red-500/30' : 'bg-emerald-500/20 text-emerald-400'}">
+                ${c.fiado ? 'FIADO' : 'PAGO'}
+              </span>
+              ${c.avisoEnviado ? '<span class="text-[11px] text-emerald-400">✓ Avisado</span>' : ''}
+            </div>
+            <p class="text-sm text-slate-400">${c.servico} • <strong class="text-slate-200">${c.dataHora}</strong></p>
+            <p class="text-sm font-semibold text-amber-300">R$ ${c.valor.toFixed(2).replace('.', ',')}</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            ${c.imagemBase64
+              ? `<button onclick="verImagem('${c.imagemBase64}')" class="text-xs bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-xl">🖼️ Ver Foto</button>`
+              : `<label class="text-xs bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-xl cursor-pointer">
+                  📷 Foto
+                  <input type="file" accept="image/*" class="hidden" onchange="anexarImagem(${c.id}, this.files[0])" />
+                </label>`
+            }
+            ${c.fiado ? `<button onclick="quitarFiado(${c.id})" class="text-xs bg-emerald-600/20 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-600/30 px-3 py-2 rounded-xl">💰 Dar Baixa</button>` : ''}
+            ${c.telefone ? `<a href="https://wa.me/${c.telefone}?text=${encodeURIComponent('Olá ' + c.cliente + ', confirmando seu horário: ' + c.dataHora)}" target="_blank" class="text-xs bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-xl font-medium">📲 Zap</a>` : ''}
+          </div>
+        `;
+        lista.appendChild(card);
+      });
+
+      document.getElementById('totalFiado').innerText = `R$ ${somaFiado.toFixed(2).replace('.', ',')}`;
+    }
+
+    async function alternarGravacao() {
+      const btn = document.getElementById('btnGravar');
+      if (!gravando) {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        mediaRecorder = new MediaRecorder(stream);
+        chunks = [];
+        mediaRecorder.ondataavailable = (e) => chunks.push(e.data);
+        mediaRecorder.onstop = async () => {
+          const blob = new Blob(chunks, { type: 'audio/webm' });
+          const fd = new FormData();
+          fd.append('audio', blob, 'voz.webm');
+          await enviarParaIA(fd, true);
+        };
+        mediaRecorder.start();
+        gravando = true;
+        btn.innerText = '⏹️ Parar e Enviar';
+        btn.classList.add('bg-red-500', 'text-white');
+      } else {
+        mediaRecorder.stop();
+        gravando = false;
+        btn.innerText = '🎤 Falar Comando';
+        btn.classList.remove('bg-red-500', 'text-white');
+      }
+    }
+
+    async function enviarComandoTexto() {
+      const input = document.getElementById('inputTextoComando');
+      const texto = input.value.trim();
+      if (!texto) return;
+      input.value = '';
+      await enviarParaIA(JSON.stringify({ texto }), false);
+    }
+
+    async function enviarParaIA(body, isFormData) {
+      const box = document.getElementById('boxRespostaIA');
+      box.classList.remove('hidden');
+      box.innerText = '⏳ IA processando...';
+
+      const res = await fetch('/api/comando-ia', {
+        method: 'POST',
+        headers: isFormData ? {} : { 'Content-Type': 'application/json' },
+        body,
+      });
+      const data = await res.json();
+      box.innerText = `🤖 IA: ${data.falaResposta}`;
+      falarEmVozAlta(data.falaResposta);
+      if (data.estado) {
+        estadoAtual = data.estado;
+        renderizarTela();
+      }
+    }
+
+    async function anexarImagem(id, file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const res = await fetch(`/api/compromisso/${id}/imagem`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ imagemBase64: reader.result }),
+        });
+        const data = await res.json();
+        estadoAtual = data.estado;
+        renderizarTela();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function verImagem(base64) {
+      const w = window.open('');
+      w.document.write(`<img src="${base64}" style="max-width:100%"/>`);
+    }
+
+    async function quitarFiado(id) {
+      const res = await fetch(`/api/compromisso/${id}/quitar`, { method: 'POST' });
+      const data = await res.json();
+      estadoAtual = data.estado;
+      renderizarTela();
+    }
+
+    function abrirModalConfig() {
+      document.getElementById('cfgBotToken').value = estadoAtual.config.telegramBotToken || '';
+      document.getElementById('cfgChatId').value = estadoAtual.config.telegramChatIdDono || '';
+      renderizarListaVip();
+      document.getElementById('modalConfig').classList.remove('hidden');
+    }
+
+    function fecharModalConfig() {
+      document.getElementById('modalConfig').classList.add('hidden');
+    }
+
+    function renderizarListaVip() {
+      const div = document.getElementById('listaVipConfig');
+      div.innerHTML = estadoAtual.contatosVip.map((v, idx) => `
+        <div class="flex justify-between items-center bg-slate-800 px-3 py-2 rounded-xl">
+          <span>🚨 ${v.nome} (${v.telefone})</span>
+          <button onclick="removerVip(${idx})" class="text-xs text-red-400">Remover</button>
+        </div>
+      `).join('');
+    }
+
+    function adicionarVip() {
+      const nome = document.getElementById('novoVipNome').value.trim();
+      const telefone = document.getElementById('novoVipTel').value.trim();
+      if (!nome || !telefone) return;
+      estadoAtual.contatosVip.push({ id: Date.now(), nome, telefone, lerEmVozAlta: true });
+      document.getElementById('novoVipNome').value = '';
+      document.getElementById('novoVipTel').value = '';
+      renderizarListaVip();
+    }
+
+    function removerVip(idx) {
+      estadoAtual.contatosVip.splice(idx, 1);
+      renderizarListaVip();
+    }
+
+    async function salvarConfig() {
+      const telegramBotToken = document.getElementById('cfgBotToken').value.trim();
+      const telegramChatIdDono = document.getElementById('cfgChatId').value.trim();
+      const res = await fetch('/api/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ telegramBotToken, telegramChatIdDono, contatosVip: estadoAtual.contatosVip }),
+      });
+      const data = await res.json();
+      estadoAtual = data.estado;
+      fecharModalConfig();
+    }
+
+    async function simularMensagemVip() {
+      const vip = estadoAtual.contatosVip[0];
+      if (!vip) return alert('Adicione um contato VIP primeiro nas configurações.');
+      const res = await fetch('/api/webhook/whatsapp-entrada', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ telefone: vip.telefone, nome: vip.nome, mensagem: 'Oi amor, me liga assim que terminar esse atendimento!' }),
+      });
+      const data = await res.json();
+      if (data.tipo === 'VIP_LIBERADO') {
+        const banner = document.getElementById('bannerVip');
+        banner.classList.remove('hidden');
+        document.getElementById('textoAlertaVip').innerText = `${data.alerta.remetente}: "${data.alerta.mensagem}"`;
+        falarEmVozAlta(`Atenção, mensagem prioritária de ${data.alerta.remetente}: ${data.alerta.mensagem}`);
+      }
+    }
+
+    carregarEstado();
+  </script>
+</body>
+</html>
